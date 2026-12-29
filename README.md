@@ -4,6 +4,8 @@ MeWant is a gift registry with a browser button that adds a gift from a shop's p
 
 Each shop has its own file in [`shops`](shops). These are the **originals**: the publisher of MeWant checks them and signs them, and every MeWant site uses them by itself.
 
+Edit only the files in `shops`, one for each shop. After a change there, GitHub makes `originals.json` from them by itself: one signed set of all shops, which MeWant sites download from the branch `published`. Never edit that file by hand.
+
 ## Use them
 
 There is nothing to do. A MeWant site looks here once a day, and the button uses a change from the next press. If you're the administrator, you can leave out a shop, or all of them, under **Management**, **Shops**.
@@ -34,9 +36,23 @@ Aritzia has a template as an example. Its template finds the same colour as the 
 
 ## Add or fix a shop
 
-An AI agent can do most of this for you: give it [`instructions.md`](instructions.md), a saved page and a screenshot. It explains how to save a page without anything private in it. The agent starts from a [made-up example](example/shop.example.com.json) and tests its template with `try.js`.
+There are three ways to make a template. With all of them, only your own button uses it at first. Check a few items in the shop, also with another size or colour chosen. Then you can sign it for everybody on your site. That works only on your site, and at your own risk.
 
-To do it yourself:
+### In your browser
+
+This needs no code, and it's the easiest way if you're the administrator of a MeWant site:
+
+1. In the shop, open an item in a private window, so that your name isn't on the page. In Chrome or Edge, press Ctrl+S (Command+S on a Mac) and choose **Webpage, Single File**.
+2. On your MeWant site, under **Management**, **Shops**, press **Write a template**. Choose the saved page. It stays in your browser, and MeWant shows what the button finds by itself.
+3. For each part that's wrong, press **Point at it on the page** and click the right place.
+4. Press **Save it for my own button**, and try it in the shop.
+5. To offer it to everybody, open the template on your site and press **Open GitHub**. The template is usually filled in already. You need a GitHub account, and everybody can see its name.
+
+### With an AI agent
+
+Give it [`instructions.md`](instructions.md), a saved page and a screenshot. The instructions explain how to save a page without anything private in it. The agent starts from a [made-up example](example/shop.example.com.json) and tests its template with `try.js`. Then add the file to your site, as in step 3 below.
+
+### As a file
 
 1. Open an item in the shop, right-click the part that's read wrongly and choose **Inspect**. Look for something that stays the same between items, such as a `data-` name.
 2. Write a template, in a file named after the shop, such as `shop.example.com.json`:
@@ -49,8 +65,12 @@ To do it yourself:
    }
    ```
 
-3. Try it on your own site: under **Management**, **Shops**, add the file. Only your own button uses it at first. Check a few items, also with another size or colour chosen. Then you can sign it for everybody on your site. That works only on your site, and at your own risk.
-4. When it's right, put the file in `shops`, or offer it in a pull request. GitHub checks every file, and the pull request's checks show which one is wrong and why. An offer that changes anything outside `shops` fails too, so leave the rest as it is. `python3 check.py` makes the same checks on your computer.
+3. Try it on your own site: under **Management**, **Shops**, add the file.
+4. When it's right, put the file in `shops`, or offer it in a pull request. `python3 check.py` checks it on your computer first.
+
+### After an offer
+
+GitHub checks every file, and the pull request's checks show which one is wrong and why. An offer that changes anything outside `shops` fails too, so leave the rest as it is.
 
 Once the publisher takes it over, it goes to every site. If a shop's file is taken away, sites drop that shop.
 
