@@ -2,7 +2,7 @@
 
 MeWant is a gift registry with a browser button that adds a gift from a shop's page. The button finds the gift by itself in most shops. Where it reads a shop wrongly, a template tells it where that shop keeps the name, price, picture, size or colour.
 
-All templates are in one file, [`shops.json`](shops.json). A MeWant site can subscribe to it.
+Each shop has its own file in [`shops`](shops). They're put together in [`shops.json`](shops.json), and a MeWant site can subscribe to that one.
 
 ## Subscribe
 
@@ -23,7 +23,7 @@ Your site looks at the file every day. Changes to the shops you ticked then reac
 
 - A template is plain data. It can't hold code, change a gift's link or send anything.
 - Your site checks every template and signs it with its own key. The button turns away any other.
-- Whoever can change this file can change how the button reads the shops you ticked. A wrong template can put the wrong words in a box, so look at what the button shows before you add a gift.
+- Whoever can change these files can change how the button reads the shops you ticked. A wrong template can put the wrong words in a box, so look at what the button shows before you add a gift.
 - GitHub sees your server's address when it looks at the file. It learns nothing about your people or the shops they visit.
 
 ## Shops that work without a template
@@ -46,7 +46,7 @@ Aritzia is in the feed as an example. Its template finds the same colour as the 
 ## Add or fix a shop
 
 1. Open an item in the shop, right-click the part that's read wrongly and choose **Inspect**. Look for something that stays the same between items, such as a `data-` name.
-2. Write a template, in a file of its own:
+2. Write a template, in a file named after the shop, such as `shop.example.com.json`:
 
    ```json
    {
@@ -57,9 +57,11 @@ Aritzia is in the feed as an example. Its template finds the same colour as the 
    ```
 
 3. Try it on your own site: under **Management**, **Shops**, add the file. Only your own button uses it until you tick it. Check a few items, also with another size or colour chosen.
-4. When it's right, put it in the list in `shops.json`, with a comma between templates. Each shop can be in the list once.
+4. When it's right, put the file in `shops`, or offer it in a pull request. Leave `shops.json` alone: whoever keeps this list puts it together, with `python3 build.py`.
 
-If the file isn't right JSON, sites keep their last good copy. If only one template is wrong, sites drop that one, and somebody has to tick it again once it's fixed.
+GitHub checks every file, and **Actions** shows which one is wrong and why. `build.py` makes the same checks, and leaves `shops.json` as it was until every file is right.
+
+If you take a shop's file away, sites drop that shop, and somebody has to tick it again if it comes back.
 
 ### What a template can have
 
