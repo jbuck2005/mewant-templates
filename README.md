@@ -2,29 +2,18 @@
 
 MeWant is a gift registry with a browser button that adds a gift from a shop's page. The button finds the gift by itself in most shops. Where it reads a shop wrongly, a template tells it where that shop keeps the name, price, picture, size or colour.
 
-Each shop has its own file in [`shops`](shops). They're put together in [`shops.json`](shops.json), and a MeWant site can subscribe to that one.
+Each shop has its own file in [`shops`](shops). These are the **originals**: the publisher of MeWant checks them and signs them, and every MeWant site uses them by itself.
 
-## Subscribe
+## Use them
 
-You need to be the administrator of a MeWant site that has feeds of shop templates.
-
-1. Open **Management**, then **Shops**, and look for **Subscribe to a feed**.
-2. Paste this address and press **Subscribe**:
-
-   ```
-   https://raw.githubusercontent.com/jbuck2005/mewant-templates/main/shops.json
-   ```
-
-3. Tick the shops you want and press **Save the ticks**. If a shop is listed twice, tick only one of the two.
-
-Your site looks at the file every day. Changes to the shops you ticked then reach everybody's button by themselves. New shops wait for a tick.
+There is nothing to do. A MeWant site looks here once a day, and the button uses a change from the next press. If you're the administrator, you can leave out a shop, or all of them, under **Management**, **Shops**.
 
 ## What to know first
 
 - A template is plain data. It can't hold code, change a gift's link or send anything.
-- Your site checks every template and signs it with its own key. The button turns away any other.
-- Whoever can change these files can change how the button reads the shops you ticked. A wrong template can put the wrong words in a box, so look at what the button shows before you add a gift.
-- GitHub sees your server's address when it looks at the file. It learns nothing about your people or the shops they visit.
+- Your site uses a set from here only if it has the publisher's signature and isn't older than the one it has. It also checks every template itself, and so does the button.
+- A wrong template can still put the wrong words in a box, so look at what the button shows before you add a gift.
+- GitHub sees your server's address when it looks here. It learns nothing about your people or the shops they visit.
 
 ## Shops that work without a template
 
@@ -41,7 +30,7 @@ Known gaps:
 - **Apple:** on one page, the button gave the name of the phone as its size.
 - **Rona:** on the phone version, the price of one item stayed empty.
 
-Aritzia is in the feed as an example. Its template finds the same colour as the button's own rules.
+Aritzia has a template as an example. Its template finds the same colour as the button's own rules.
 
 ## Add or fix a shop
 
@@ -60,12 +49,10 @@ To do it yourself:
    }
    ```
 
-3. Try it on your own site: under **Management**, **Shops**, add the file. Only your own button uses it until you tick it. Check a few items, also with another size or colour chosen.
-4. When it's right, put the file in `shops`, or offer it in a pull request. Leave `shops.json` alone: whoever keeps this list puts it together, with `python3 build.py`.
+3. Try it on your own site: under **Management**, **Shops**, add the file. Only your own button uses it at first. Check a few items, also with another size or colour chosen. Then you can sign it for everybody on your site. That works only on your site, and at your own risk.
+4. When it's right, put the file in `shops`, or offer it in a pull request. GitHub checks every file, and **Actions** shows which one is wrong and why. `python3 check.py` makes the same checks on your computer.
 
-GitHub checks every file, and **Actions** shows which one is wrong and why. `build.py` makes the same checks, and leaves `shops.json` as it was until every file is right.
-
-If you take a shop's file away, sites drop that shop, and somebody has to tick it again if it comes back.
+Once the publisher takes it over, it goes to every site. If a shop's file is taken away, sites drop that shop.
 
 ### What a template can have
 
@@ -87,6 +74,23 @@ The parts are `name`, `price`, `picture`, `size` and `colour`. Leave out the one
 `"ignore": ["description"]` skips what the shop tells search engines, and `"ignore": ["preview"]` what it tells sites that show a preview of a link.
 
 Patterns are regular expressions of at most 100 letters, with limits so that they can't slow down a browser.
+
+## How they are signed
+
+After every change on `main`, GitHub checks all files. If they're right, it signs them as one set and puts it on the branch [`published`](../../tree/published), as `originals.json`. If one is wrong, nothing is published and every site keeps the set it has. Only the publisher can change `main`.
+
+- The signature is ML-DSA-87 (FIPS 204), which is made to hold against quantum computers too. The public halves of the keys are in [`keys`](keys).
+- The private key is a secret of this repository's environment `publish`. Only `main` can use it, so a pull request never sees it. The spare key isn't on GitHub.
+- Each set has a higher number than the one before, so nobody can bring back an old one.
+- To take back a change, undo it on `main`. That makes a new set.
+
+To check the signature yourself, with OpenSSL 3.5 or newer:
+
+```bash
+curl -sO https://raw.githubusercontent.com/jbuck2005/mewant-templates/published/originals.json
+python3 -c "import base64, json; s = json.load(open('originals.json', encoding='utf-8')); open('payload', 'wb').write(s['payload'].encode()); open('signature', 'wb').write(base64.b64decode(s['signature']))"
+openssl pkeyutl -verify -pubin -inkey keys/main.pub.pem -rawin -in payload -sigfile signature -pkeyopt context-string:mewant-originals
+```
 
 ## Keep private things out
 

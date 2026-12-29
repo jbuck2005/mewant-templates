@@ -54,17 +54,15 @@ const bytes = text => Uint8Array.from(atob(text), letter => letter.charCodeAt(0)
 // Checks what MeWant sent against what this button has kept, and returns what to keep now: the site's key, the number and
 // version of the templates, and the templates. The first key that a site shows is the one that counts, until the person
 // saves the address again. An answer in words says why the templates can't be used.
-async function openTemplates(sent, kept) {
+function openTemplates(sent, kept) {
   if (kept && sent.key !== kept.key) {
     return "The shop templates came with another key, so they weren't used. If your MeWant was set up anew, save its address again in this button's settings.";
   }
   const refused = "The shop templates weren't signed by your MeWant, so they weren't used.";
   try {
     if (sent.payload.length > 500000) return refused;
-    const kind = { name: "ECDSA", namedCurve: "P-256" };
-    const key = await crypto.subtle.importKey("raw", bytes(sent.key), kind, false, ["verify"]);
-    const signed = new TextEncoder().encode(`mewant-templates\n${sent.payload}`);
-    if (!await crypto.subtle.verify({ ...kind, hash: "SHA-256" }, key, bytes(sent.signature), signed)) return refused;
+    const letters = new TextEncoder();
+    if (!checkMlDsa87(bytes(sent.signature), letters.encode(sent.payload), bytes(sent.key), letters.encode("mewant-templates"))) return refused;
     const { number, version, shops } = JSON.parse(sent.payload);
     if (!Number.isSafeInteger(number) || typeof version !== "string" || !Array.isArray(shops)) return refused;
     if (kept && number < kept.number) return "The shop templates were older than the ones this button has, so they weren't used.";

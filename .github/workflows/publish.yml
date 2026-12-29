@@ -1,0 +1,51 @@
+# After a change on main: checks all shops, signs them as one set and puts it on the branch "published", where every
+# MeWant site looks once a day. The key is a secret of the environment "publish", which only main can use.
+name: Publish the shops
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: publish
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04 # has OpenSSL 3.5, which can sign with ML-DSA
+    timeout-minutes: 10
+    environment: publish
+    permissions:
+      contents: write # for the branch "published"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 check.py
+      - name: Fetch the set that is out now
+        run: |
+          mkdir "$RUNNER_TEMP/out"
+          cd "$RUNNER_TEMP/out"
+          git init -q -b published
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          if [ -n "$(git ls-remote origin refs/heads/published)" ]; then
+            git pull -q origin published
+          fi
+      - name: Sign
+        env:
+          TEMPLATE_KEY: ${{ secrets.TEMPLATE_KEY }}
+        run: python3 publish.py "$RUNNER_TEMP/out/originals.json" "$RUNNER_TEMP/out/originals.json"
+      - name: Publish
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/out"
+          git add originals.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "Publish the shops of $GITHUB_SHA"
+          git config "http.$GITHUB_SERVER_URL/.extraheader" "Authorization: Basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git push -q origin published

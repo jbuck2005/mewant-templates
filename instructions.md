@@ -36,7 +36,7 @@ Your job is one small JSON file that tells the MeWant button where a shop's page
 - **Keep private things out.** Don't repeat a name, address, postal code, account or sign-in code that you find in a page, and don't put one in a template. If you find one, tell the person what kind it is and where, so they can remove it.
 - **Pages stay in `pages/`**, which Git ignores. Never add a saved page or a screenshot to the repository, an issue or a pull request.
 - **Don't guess.** An empty box is better than a wrong answer, because people may not notice a wrong one.
-- **Change only the shop's own file** in `shops/`. Leave the other files alone, `shops.json` too.
+- **Change only the shop's own file** in `shops/`. Leave the other files alone.
 - Don't commit, push or publish anything unless the person asks you to.
 
 ### What each kind of material is good for
@@ -149,11 +149,10 @@ The test runs the button's own code, but not in the real shop. Without the page'
 Then check the file:
 
 ```
-python3 build.py
-git checkout shops.json
+python3 check.py
 ```
 
-The first line has to say how many shops there are, and otherwise names the file that's wrong. It also writes `shops.json`, which the second line puts back.
+It has to say `All right`, and otherwise names the file that's wrong.
 
 ### Step 7: tell the person
 
@@ -163,7 +162,7 @@ Keep it short, and leave out anything private:
 - What it corrects, and what the button already read well.
 - What you tested: how many pages, which sizes and colours, and with `--phone` or not.
 - What you didn't test, and any rule that you think may break soon.
-- The last test, which only they can do. On their own MeWant, under **Management**, **Shops**, they add the file. Only their own button uses it at first. They open a few items in the shop, press the button, and tick the template when it's right.
+- The last test, which only they can do. On their own MeWant, under **Management**, **Shops**, they add the file. Only their own button uses it at first. They open a few items in the shop and press the button. When it's right, they press **Look at it and sign**.
 - That they can now delete the saved pages.
 
 If they want to share the template, the [README](README.md) says how.
@@ -179,7 +178,6 @@ Do steps 2, 4 and 5 by reading the page, and check each rule against the limits 
 | `0 on the page fit "find"` | The part may be added later by a script. Ask for an `.mhtml` file |
 | Things fit, but the rule gives nothing | The part is hidden, longer than 60 letters (200 for a name), or a price that isn't only a price. Use `match` to keep the price |
 | The price is for something else | Name the part around it in `find` |
-| The picture is the page's own address | Version 0.3.0 of the button gives that when no picture rule finds anything. Make sure that a rule finds the picture on every page, or leave the part out |
 | The colour is a code, such as `BK000` | Look for the words nearby, or in an `aria-label`, `title` or `alt` |
 | It's right on one item and wrong on the next | The value is left over from the item before. Read what shows, not the page's data |
 | The person's own button does something else | Its version may be newer than the copy in `button/`. Ask which version they have |

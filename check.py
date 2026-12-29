@@ -1,8 +1,8 @@
-"""Checks the templates in shops/, one file for each shop, and puts them together in shops.json.
+"""Checks the templates in shops/, one file for each shop, and changes nothing.
 
-If a file is wrong, it says which and leaves shops.json as it is. It needs Python 3.10 or newer and nothing else:
+If a file is wrong, it says which and why. It needs Python 3.10 or newer and nothing else:
 
-    python3 build.py
+    python3 check.py
 
 The checks are the same as in MeWant, which makes them again itself, and so does its button."""
 import json
@@ -120,21 +120,25 @@ def read(path):
     return template, None
 
 
-def main(folder=HERE):
+def shops(folder=HERE):
+    """All templates, and what is wrong with them."""
     found, wrong = [], []
     for path in sorted((folder / "shops").iterdir()):
         template, bad = read(path)
         found.append(template)
         if bad:
             wrong.append(f"shops/{path.name}: {bad}")
-    feed = json.dumps(found, ensure_ascii=False, indent=2) + "\n"
-    if not 0 < len(found) <= MAX_SHOPS or len(feed.encode()) > MAX_FILE:
-        wrong.append(f"A feed has 1 to {MAX_SHOPS} shops, and at most {MAX_FILE // 1000} KB.")
+    if not 0 < len(found) <= MAX_SHOPS or len(json.dumps(found, ensure_ascii=False).encode()) > MAX_FILE:
+        wrong.append(f"There can be 1 to {MAX_SHOPS} shops, and at most {MAX_FILE // 1000} KB of templates.")
+    return found, wrong
+
+
+def main():
+    found, wrong = shops()
     if wrong:
-        print(*wrong, "shops.json stays as it was.", sep="\n")
+        print(*wrong, sep="\n")
         return 1
-    (folder / "shops.json").write_text(feed, encoding="utf-8", newline="\n")
-    print(f"shops.json has {len(found)} shop{'s' * (len(found) != 1)}.")
+    print(f"All right: {len(found)} shop{'s' * (len(found) != 1)}.")
     return 0
 
 

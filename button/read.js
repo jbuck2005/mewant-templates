@@ -470,7 +470,7 @@
     let found = "";
     if (rule.join === undefined) for (const tag of tags) if (found ||= from(tag)) break;
     if (rule.join !== undefined) found = tags.map(from).filter(Boolean).join(rule.join);
-    if (part === "picture") return found.length <= most && web(found) ? web(found).href : "";
+    if (part === "picture") return found && found.length <= most && web(found) ? web(found).href : "";
     found = found.slice(0, most).replace(/\s+/g, " ").trim();
     if (rule.match) {
       const fits = found.match(new RegExp(rule.match, "i"));
