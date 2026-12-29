@@ -1,0 +1,6 @@
+[
+  {
+    "shop": "aritzia.com",
+    "colour": {"find": "[data-testid=color-swatches] button[aria-pressed=true]", "read": "aria-label"}
+  }
+]
