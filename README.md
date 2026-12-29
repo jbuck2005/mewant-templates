@@ -45,6 +45,10 @@ Aritzia is in the feed as an example. Its template finds the same colour as the 
 
 ## Add or fix a shop
 
+An AI agent can do most of this for you: give it [`instructions.md`](instructions.md), a saved page and a screenshot. It explains how to save a page without anything private in it. The agent starts from a [made-up example](example/shop.example.com.json) and tests its template with `try.js`.
+
+To do it yourself:
+
 1. Open an item in the shop, right-click the part that's read wrongly and choose **Inspect**. Look for something that stays the same between items, such as a `data-` name.
 2. Write a template, in a file named after the shop, such as `shop.example.com.json`:
 

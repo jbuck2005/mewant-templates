@@ -1,0 +1,10 @@
+# Saved shop pages can hold private things, so they never belong in this list.
+pages/
+*.mhtml
+*.mht
+*.png
+*.jpg
+*_files/
+node_modules/
+package.json
+package-lock.json

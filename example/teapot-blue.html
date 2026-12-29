@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Harbour Teapot | Example Shop</title>
+  <!-- This shop is made up. Like some real ones, it leaves the description of the item before in the page. -->
+  <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Product", "name": "Harbour Teapot, small", "image": "https://shop.example.com/pictures/small.jpg", "offers": {"price": "31.00", "priceCurrency": "CAD"}}</script>
+  <script type="application/json" id="item-data">{"item": {"number": 1001, "offers": [{"price": 64.50}]}}</script>
+  <style>
+    body { font: 16px sans-serif; }
+    .x7f2 { font-size: 28px; }
+    .x7f2 sup { font-size: 14px; }
+    .k09a { font-size: 34px; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Harbour Teapot | Example Shop</h1>
+    <div data-test="main-picture"><img src="/pictures/1001.jpg" alt="" width="420" height="420"></div>
+    <p data-test="price-now" class="x7f2"><sup>$</sup><span>64</span><span>50</span></p>
+    <p class="k09a">$12.00</p><p>Gift wrap for any item</p>
+    <div data-test="glazes">
+      <p>Pick a finish</p>
+      <button aria-pressed="true" aria-label="Glaze Sea Blue, chosen">●</button>
+      <button aria-pressed="false" aria-label="Glaze Moss Green">●</button>
+    </div>
+    <label>Holds <select name="capacity"><option>0.6 L</option><option selected>1.2 L</option></select></label>
+    <section>
+      <h2>Others bought</h2>
+      <img src="/pictures/9001.jpg" alt="Oak tray" width="200" height="200">
+      <p>Oak tray</p><p>$45.00</p>
+    </section>
+  </main>
+</body>
+</html>

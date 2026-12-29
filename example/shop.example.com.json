@@ -1,0 +1,12 @@
+{
+  "shop": "shop.example.com",
+  "ignore": ["description"],
+  "name": {"find": "h1", "drop": " [|] Example Shop$"},
+  "price": [
+    {"find": "[data-test=price-now] span", "join": ".", "currency": "CAD"},
+    {"find": "script#item-data", "path": ["item", "offers", 0, "price"], "currency": "CAD"}
+  ],
+  "picture": {"find": "[data-test=main-picture] img"},
+  "size": {"find": "select[name=capacity]"},
+  "colour": {"find": "[data-test=glazes] [aria-pressed=true]", "read": "aria-label", "match": "^Glaze (.+), chosen$"}
+}
