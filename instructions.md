@@ -113,15 +113,15 @@ Copy [`example/shop.example.com.json`](example/shop.example.com.json) to `shops/
 | `size` | A list: the chosen line is read by itself |
 | `colour` with `read` and `match` | The colour is only in a label for screen readers, "Glaze Sea Blue, chosen". `match` keeps what is in `( )` |
 
-`shop` is the address without `https://` and `www.`. `example.com` also covers `ca.example.com`. Use the longer one only if the shop's other sites are built differently.
+`shop` is the address without `https://` and `www.`. `example.com` also covers `ca.example.com`. Use the longer one only if the shop's other sites are built differently. What many sites share, such as `co.uk` or `myshopify.com`, is refused.
 
 Each part (`name`, `price`, `picture`, `size`, `colour`) has one rule in `{ }`, or up to 8 in `[ ]`:
 
 | In a rule | What it does | Limits |
 | --- | --- | --- |
-| `find` | A CSS selector. The first match that shows and isn't empty counts. Every rule needs it | 300 letters, `:has()` once |
-| `read` | Reads an attribute. Without it, the words are read, or a picture's address | `alt`, `content`, `title`, `value`, `href`, `src`, `aria-label`, or a name that starts with `data-` |
-| `path` | The way to a value inside a script with JSON that `find` points at, such as `["offers", 0, "price"]` | 12 steps. Not with `read` or `join` |
+| `find` | A CSS selector. The first match that shows and isn't empty counts. Every rule needs it | 300 letters, `:has()` once, no comments |
+| `read` | Reads an attribute. Without it, the words are read, or a picture's address | `alt`, `content`, `title`, `value`, `href`, `src`, `aria-label`, or a name that starts with `data-`. `href` and `src` only for the picture |
+| `path` | The way to a value inside a script with JSON that `find` points at, such as `["offers", 0, "price"]` | 12 steps. Not with `read` or `join`. No names that sound like a sign-in, an account or an address |
 | `join` | Puts all matches together, with this between them | 3 letters |
 | `match` | Keeps only what fits this pattern, or the part in `( )` | See below. Not for a picture |
 | `drop` | Leaves out what fits this pattern | See below. Not for a picture |

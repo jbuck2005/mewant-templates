@@ -12,7 +12,7 @@ There is nothing to do. A MeWant site looks here once a day, and the button uses
 
 - A template is plain data. It can't hold code, change a gift's link or send anything.
 - Your site uses a set from here only if it has the publisher's signature and isn't older than the one it has. It also checks every template itself, and so does the button.
-- A wrong template can still put the wrong words in a box, so look at what the button shows before you add a gift.
+- A template can read any words on that shop's pages and put them in a box, apart from what somebody typed, email addresses, and data with a name that sounds like a sign-in or an account. So look at what the button shows before you add a gift.
 - GitHub sees your server's address when it looks here. It learns nothing about your people or the shops they visit.
 
 ## Shops that work without a template
@@ -50,21 +50,21 @@ To do it yourself:
    ```
 
 3. Try it on your own site: under **Management**, **Shops**, add the file. Only your own button uses it at first. Check a few items, also with another size or colour chosen. Then you can sign it for everybody on your site. That works only on your site, and at your own risk.
-4. When it's right, put the file in `shops`, or offer it in a pull request. GitHub checks every file, and **Actions** shows which one is wrong and why. `python3 check.py` makes the same checks on your computer.
+4. When it's right, put the file in `shops`, or offer it in a pull request. GitHub checks every file, and the pull request's checks show which one is wrong and why. An offer that changes anything outside `shops` fails too, so leave the rest as it is. `python3 check.py` makes the same checks on your computer.
 
 Once the publisher takes it over, it goes to every site. If a shop's file is taken away, sites drop that shop.
 
 ### What a template can have
 
-`shop` is the shop's address without `www.`. It also covers what comes before it, so `example.com` fits `ca.example.com`.
+`shop` is the shop's address without `www.`. It also covers what comes before it, so `example.com` fits `ca.example.com`. What many sites share, such as `co.uk` or `myshopify.com`, is refused.
 
 The parts are `name`, `price`, `picture`, `size` and `colour`. Leave out the ones that the button already reads well. Each has one rule, or several in `[ ]`, of which the first that finds something counts:
 
 | In a rule | What it does |
 | --- | --- |
 | `find` | Where to look: a CSS selector |
-| `read` | Which attribute to read, such as `aria-label`, `content` or one that starts with `data-`. Without it, the words are read, or a picture's address |
-| `path` | The way to a value inside a `<script>` with JSON data that `find` points at, such as `["offers", 0, "price"]` |
+| `read` | Which attribute to read, such as `aria-label`, `content` or one that starts with `data-`. Without it, the words are read, or a picture's address. `href` and `src` are only for the picture |
+| `path` | The way to a value inside a `<script>` with JSON data that `find` points at, such as `["offers", 0, "price"]`. Names that sound like a sign-in, an account or an address are refused |
 | `join` | Puts all matches together, with this between them |
 | `match` | Keeps only what fits this pattern |
 | `drop` | Leaves out what fits this pattern |
@@ -77,7 +77,7 @@ Patterns are regular expressions of at most 100 letters, with limits so that the
 
 ## How they are signed
 
-After every change on `main`, GitHub checks all files. If they're right, it signs them as one set and puts it on the branch [`published`](../../tree/published), as `originals.json`. If one is wrong, nothing is published and every site keeps the set it has. Only the publisher can change `main`.
+A pull request is checked with the copy of `check.py` on `main`. If one changes something in `.github`, its check says nothing: look at that by hand. After every change on `main`, GitHub checks all files. If they're right, it signs them as one set and puts it on the branch [`published`](../../tree/published), as `originals.json`. If one is wrong, nothing is published and every site keeps the set it has. Only the publisher can change `main`.
 
 - The signature is ML-DSA-87 (FIPS 204), which is made to hold against quantum computers too. The public halves of the keys are in [`keys`](keys).
 - The private key is a secret of this repository's environment `publish`. Only `main` can use it, so a pull request never sees it. The spare key isn't on GitHub.

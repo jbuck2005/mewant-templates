@@ -4,6 +4,8 @@ If a file is wrong, it says which and why. It needs Python 3.10 or newer and not
 
     python3 check.py
 
+With the path of another copy of this repository behind it, it checks the shops there.
+
 The checks are the same as in MeWant, which makes them again itself, and so does its button."""
 import json
 import re
@@ -14,8 +16,15 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 PARTS = ("name", "price", "picture", "size", "colour")
 IGNORE = ("description", "preview")
-SHOP = re.compile(r"(?!www\.)(?=.{4,100}\Z)[a-z0-9-]+(\.[a-z0-9-]+)+")
+# What many sites share, such as co.uk or myshopify.com, is no shop.
+SHOP = re.compile(r"(?!www\.)(?!(?:co|com|net|org|gov|edu|ac|or|ne|go|gob|gouv|gc|ltd|plc|on|qc|bc|ab|mb|sk|ns|nb|nl|pe|yt|nt|nu)\.[a-z]{2}\Z)"
+                  r"(?!(?:myshopify\.com|bigcartel\.com|blogspot\.com|wixsite\.com|square\.site|github\.io)\Z)"
+                  r"(?=.{4,100}\Z)[a-z0-9-]+(\.[a-z0-9-]+)+")
 READS = re.compile(r"alt|content|title|value|href|src|aria-label|data-[a-z0-9-]{1,40}")
+# Names of what is somebody's own, and never part of a gift.
+SECRETS = re.compile(r"csrf|xsrf|token|secret|passw|session|e-?mail|phone|postal|street|address|billing|login|customer|account|\buser\b", re.I)
+SIGN_IN = re.compile(r"csrf|xsrf|token|secret|passw|session", re.I)  # not in a selector either
+HIDES = re.compile(r"(?<!\\):[\w-]*\\|/\*")  # an escape or a comment could hide a second :has()
 CURRENCIES = ("CAD", "USD", "EUR", "GBP", "AUD", "NZD")
 MAX_FILE = 200_000  # bytes
 MAX_SHOPS = 300
@@ -50,10 +59,14 @@ def rule_problem(rule, part):
     if unknown:
         return f'has something unknown in it: "{sorted(unknown)[0][:40]}"'
     find = rule.get("find")
-    if not isinstance(find, str) or not 0 < len(find) <= 300 or find.count(":has(") > 1:
-        return 'needs "find": a CSS selector of at most 300 letters, with :has() at most once'
+    if not isinstance(find, str) or not 0 < len(find) <= 300 or find.lower().count(":has(") > 1 or HIDES.search(find):
+        return 'needs "find": a CSS selector of at most 300 letters, with :has() at most once, and no comment'
     if "read" in rule and not (isinstance(rule["read"], str) and READS.fullmatch(rule["read"])):
         return 'can only "read" alt, content, title, value, href, src, aria-label or a name that starts with data-'
+    if rule.get("read") in ("href", "src") and part != "picture":
+        return 'can\'t "read" href or src. Only a picture is an address'
+    if SIGN_IN.search(find) or any(isinstance(s, str) and SECRETS.search(s) for s in (rule.get("read"), *(rule["path"] if isinstance(rule.get("path"), list) else ()))):
+        return "can't read what sounds like somebody's sign-in, account or address"
     if "path" in rule:
         path = rule["path"]
         if "read" in rule or "join" in rule:
@@ -104,7 +117,7 @@ def problem(template):
 
 def read(path):
     """The template in a file. Returns (template, problem)."""
-    if path.suffix != ".json" or not path.is_file():
+    if path.suffix != ".json" or path.is_symlink() or not path.is_file():
         return None, "only files that end in .json belong in this folder."
     try:
         template = json.loads(path.read_bytes().decode("utf-8-sig"))
@@ -134,9 +147,10 @@ def shops(folder=HERE):
 
 
 def main():
-    found, wrong = shops()
+    found, wrong = shops(Path(sys.argv[1]) if len(sys.argv) > 1 else HERE)
     if wrong:
-        print(*wrong, sep="\n")
+        # On one line each, because GitHub takes a line that starts with :: for a command.
+        print(*(" ".join(line.split()) for line in wrong), sep="\n")
         return 1
     print(f"All right: {len(found)} shop{'s' * (len(found) != 1)}.")
     return 0

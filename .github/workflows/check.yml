@@ -1,4 +1,6 @@
-# Checks the files in shops/ in every pull request. It may only read, and never sees the key.
+# Checks the files in shops/ in every pull request, with the copy of check.py on main. Nothing from the pull request is run,
+# only read. It never sees the key. A pull request can still change this file itself. It then shows .github under "Files
+# changed", and its check says nothing.
 name: Check the shops
 
 on:
@@ -14,5 +16,21 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: main
+          path: ours
           persist-credentials: false
-      - run: python3 check.py
+      - name: Fetch the pull request
+        run: |
+          git init -q theirs
+          cd theirs
+          git fetch -q --depth 1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA" # as it would be after a merge
+          git -c core.symlinks=false checkout -q FETCH_HEAD
+      - name: Check the shops
+        run: python3 ours/check.py theirs
+      - name: Say if it changes anything else
+        run: |
+          rm -rf ours/.git theirs/.git ours/shops theirs/shops
+          if ! diff -rq ours theirs; then
+            echo "::error::This changes more than shops/. Look at that with care, because the checks above don't."
+            exit 1
+          fi

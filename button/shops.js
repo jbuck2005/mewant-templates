@@ -4,8 +4,12 @@
 // every template, whoever signed it. mewant/templating.py has the same limits: see docs/shop-templates.md.
 "use strict";
 const PARTS = ["name", "price", "picture", "size", "colour"];
-const SHOP = /^(?!www\.)(?=.{4,100}$)[a-z0-9-]+(\.[a-z0-9-]+)+$/;
+const SHOP = /^(?!www\.)(?!(?:co|com|net|org|gov|edu|ac|or|ne|go|gob|gouv|gc|ltd|plc|on|qc|bc|ab|mb|sk|ns|nb|nl|pe|yt|nt|nu)\.[a-z]{2}$)(?!(?:myshopify\.com|bigcartel\.com|blogspot\.com|wixsite\.com|square\.site|github\.io)$)(?=.{4,100}$)[a-z0-9-]+(\.[a-z0-9-]+)+$/;
 const READS = /^(alt|content|title|value|href|src|aria-label|data-[a-z0-9-]{1,40})$/;
+// What a page calls things that are about the person or that could sign somebody in. No rule may ask for those by name.
+const SECRETS = /csrf|xsrf|token|secret|passw|session|e-?mail|phone|postal|street|address|billing|login|customer|account|\buser\b/i;
+// What signs somebody in. No rule may look for a tag that is called that.
+const SIGN_IN = /csrf|xsrf|token|secret|passw|session/i;
 const CURRENCIES = ["CAD", "USD", "EUR", "GBP", "AUD", "NZD"];
 
 // A pattern (regular expression) that can't keep a page busy: no more than two parts that repeat, nothing that repeats as a
@@ -27,10 +31,12 @@ function safePattern(text) {
 function usable(rule, part) {
   if (!rule || typeof rule !== "object" || Object.keys(rule).some(key => !["find", "read", "path", "join", "match", "drop", "currency", "hidden"].includes(key))) return false;
   const has = key => rule[key] !== undefined;
-  return typeof rule.find === "string" && rule.find.length > 0 && rule.find.length <= 300 && (rule.find.match(/:has\(/g) ?? []).length < 2
-    && (!has("read") || READS.test(rule.read) && !has("path"))
+  return typeof rule.find === "string" && rule.find.length > 0 && rule.find.length <= 300 && (rule.find.match(/:has\(/gi) ?? []).length < 2
+    && !/(?<!\\):[\w-]*\\|\/\*/.test(rule.find)  // other ways to write :has(
+    && !SIGN_IN.test(rule.find)
+    && (!has("read") || READS.test(rule.read) && !SECRETS.test(rule.read) && !has("path") && (part === "picture" || !["href", "src"].includes(rule.read)))
     && (!has("path") || Array.isArray(rule.path) && rule.path.length > 0 && rule.path.length < 13 && !has("join")
-      && rule.path.every(step => typeof step === "string" && step.length > 0 && step.length <= 100 || Number.isInteger(step) && step >= 0 && step < 1000))
+      && rule.path.every(step => typeof step === "string" && step.length > 0 && step.length <= 100 && !SECRETS.test(step) || Number.isInteger(step) && step >= 0 && step < 1000))
     && (!has("join") || typeof rule.join === "string" && rule.join.length < 4)
     && ["match", "drop"].every(key => !has(key) || safePattern(rule[key]))
     && (!has("currency") || part === "price" && CURRENCIES.includes(rule.currency))

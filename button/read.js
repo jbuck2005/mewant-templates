@@ -439,6 +439,15 @@
     return answers.get(part);
   }
 
+  // An email address in a picture's address. In kettle@2x.jpg there is none.
+  const EMAIL = /[\w.+-](@|%40)(?![\d.]+x\b)[\w-]+(\.[\w-]+)*\.[a-z]{2,}/i;
+
+  const FILE = /\.(jpe?g|png|webp|gif|avif)([?#]|$)/i;
+
+  // The same as in shops.js, which isn't in the page.
+  const SECRETS = /csrf|xsrf|token|secret|passw|session|e-?mail|phone|postal|street|address|billing|login|customer|account|\buser\b/i;
+  const SIGN_IN = /csrf|xsrf|token|secret|passw|session/i;
+
   // Everything a template can do: find parts of the page with a CSS selector, read their words or one attribute, or a value
   // inside the data of a script; join pieces; keep or drop what fits a pattern; and add a currency.
   function follow(rule, part) {
@@ -448,10 +457,12 @@
     } catch { /* This browser doesn't know that selector. */ }
     const showing = tag => { const box = tag.getBoundingClientRect(); return box.width * box.height > 0; };
     const from = tag => {
+      if (["name", "property", "itemprop", "id"].some(key => (tag.tagName === "META" ? SECRETS : SIGN_IN).test(tag.getAttribute(key) ?? ""))) return "";
       if (rule.path) {
         if (tag.tagName !== "SCRIPT" || !/^application\/(ld\+)?json$/.test(tag.type) || tag.textContent.length > 3000000) return "";
         try {
-          return text(rule.path.reduce((thing, step) => Object.hasOwn(thing, step) ? thing[step] : undefined, JSON.parse(tag.textContent)));
+          const value = text(rule.path.reduce((thing, step) => Object.hasOwn(thing, step) ? thing[step] : undefined, JSON.parse(tag.textContent)));
+          return part !== "picture" || /^(https?:)?\/\//.test(value) || FILE.test(value) ? value : "";
         } catch {
           return "";
         }
@@ -462,15 +473,18 @@
       if (tag.matches("script, style, textarea") || tag.isContentEditable || tag.tagName === "INPUT" && !choice) return "";
       if (tag.closest("address, select[autocomplete]") || tag.closest("form")?.querySelector("input[type=password]")) return "";
       if (!rule.hidden && !choice && !tag.closest("head") && !showing(tag)) return "";
-      if (rule.read) return (tag.getAttribute(rule.read) ?? "").trim();
-      if (part === "picture") return address(tag) ?? "";
+      const value = rule.read ? (tag.getAttribute(rule.read) ?? "").trim() : part === "picture" ? address(tag) ?? "" : null;
+      // Nobody sees the picture's address before it's sent. So a tag that isn't made for pictures has to name a picture file.
+      if (part === "picture") return tag.matches("img, source, link, meta") || FILE.test(value) ? value : "";
+      if (value !== null) return value;
       return tag.tagName === "SELECT" ? words(tag.selectedOptions[0]) : part === "price" && rule.join === undefined && amount(tag) || words(tag);
     };
     const most = part === "picture" ? 2000 : 200;
     let found = "";
     if (rule.join === undefined) for (const tag of tags) if (found ||= from(tag)) break;
     if (rule.join !== undefined) found = tags.map(from).filter(Boolean).join(rule.join);
-    if (part === "picture") return found && found.length <= most && web(found) ? web(found).href : "";
+    // Only a whole address counts, or one that starts with /. Anything else, such as a code or a name, isn't a picture's address.
+    if (part === "picture") return /^(https?:\/)?\/./.test(found) && found.length <= most && !EMAIL.test(found) && web(found)?.href || "";
     found = found.slice(0, most).replace(/\s+/g, " ").trim();
     if (rule.match) {
       const fits = found.match(new RegExp(rule.match, "i"));
