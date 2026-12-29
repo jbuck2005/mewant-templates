@@ -26,6 +26,23 @@ Your site looks at the file every day. Changes to the shops you ticked then reac
 - Whoever can change this file can change how the button reads the shops you ticked. A wrong template can put the wrong words in a box, so look at what the button shows before you add a gift.
 - GitHub sees your server's address when it looks at the file. It learns nothing about your people or the shops they visit.
 
+## Shops that work without a template
+
+Most shops need no template, because the button's own rules read them. A template goes before those rules, so only write one for something that's read wrongly.
+
+These were checked from Canada, up to December 29, 2026, with versions of the button up to 0.2.8. Shops change their pages, so look at what the button shows.
+
+**Tried with the button, in Chrome on a computer:** AliExpress, Aritzia, Best Buy, Cabela's, eBay, Gap, Home Depot, Lee Valley, LEGO, Lululemon, MEC, Memory Express, Old Navy, Roots, Sephora, Shein, Shoppers Drug Mart, Staples, Temu, Walmart and Wayfair.
+
+**Only the button's reading was tested, on some of the shop's pages:** Amazon, Apple, Bambu Lab, Canada Computers, Canadian Tire, Costco, Etsy, IKEA, Indigo, Mastermind Toys, Michaels, Princess Auto, Rona, Samsung, Simons and Sport Chek.
+
+Known gaps:
+
+- **Apple:** on one page, the button gave the name of the phone as its size.
+- **Rona:** on the phone version, the price of one item stayed empty.
+
+Aritzia is in the feed as an example. Its template finds the same colour as the button's own rules.
+
 ## Add or fix a shop
 
 1. Open an item in the shop, right-click the part that's read wrongly and choose **Inspect**. Look for something that stays the same between items, such as a `data-` name.
