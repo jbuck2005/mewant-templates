@@ -32,7 +32,7 @@ Known gaps:
 - **Apple:** on one page, the button gave the name of the phone as its size.
 - **Rona:** on the phone version, the price of one item stayed empty.
 
-Aritzia has a template as an example. Its template finds the same colour as the button's own rules.
+Aritzia has a template as an example. Its template finds the same colour as the button's own rules. Best Buy has one for its picture, because the button could take the small one beside it.
 
 ## Add or fix a shop
 

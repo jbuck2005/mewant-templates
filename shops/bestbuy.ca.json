@@ -1,0 +1,4 @@
+{
+  "shop": "bestbuy.ca",
+  "picture": {"find": "button[aria-controls=pdp-main-media-gallery-dialog-content] img[src*='/products/']"}
+}
