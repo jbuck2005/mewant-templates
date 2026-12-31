@@ -55,6 +55,22 @@ function templateFor(address, shops) {
   return template;
 }
 
+// Where to look for the publisher's own templates, and which shops to leave as this MeWant has them. Nothing if it doesn't say.
+function openWhere(sent) {
+  const names = list => Array.isArray(list) ? list.filter(shop => SHOP.test(shop)).slice(0, 1000) : [];
+  if (!/^https:\/\/raw\.githubusercontent\.com\/[\w./-]{1,200}$/.test(sent?.feed) || !Number.isSafeInteger(sent.number)) return null;
+  return { feed: sent.feed, number: sent.number, off: names(sent.off), own: names(sent.own) };
+}
+
+// All templates that count now. The publisher's that came straight from GitHub take the place of the ones from MeWant if they're
+// newer. What this MeWant made itself always stays, and so does what its administrator switched off.
+function inUse(templates, originals) {
+  const where = templates.where;
+  if (!where || !originals?.shops || originals.number <= where.number) return templates.shops;
+  const own = new Set(where.own), leave = new Set([...where.own, ...where.off]);
+  return [...templates.shops.filter(one => own.has(one?.shop)), ...originals.shops.filter(one => !leave.has(one?.shop))];
+}
+
 const bytes = text => Uint8Array.from(atob(text), letter => letter.charCodeAt(0));
 
 // Checks what MeWant sent against what this button has kept, and returns what to keep now: the site's key, the number and
@@ -69,10 +85,10 @@ function openTemplates(sent, kept) {
     if (sent.payload.length > 500000) return refused;
     const letters = new TextEncoder();
     if (!checkMlDsa87(bytes(sent.signature), letters.encode(sent.payload), bytes(sent.key), letters.encode("mewant-templates"))) return refused;
-    const { number, version, shops } = JSON.parse(sent.payload);
+    const { number, version, shops, originals } = JSON.parse(sent.payload);
     if (!Number.isSafeInteger(number) || typeof version !== "string" || !Array.isArray(shops)) return refused;
     if (kept && number < kept.number) return "The shop templates were older than the ones this button has, so they weren't used.";
-    return { key: sent.key, number, version, shops: shops.slice(0, 500) };
+    return { key: sent.key, number, version, shops: shops.slice(0, 500), where: openWhere(originals) };
   } catch {
     return refused;
   }

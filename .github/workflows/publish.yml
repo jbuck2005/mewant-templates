@@ -1,5 +1,5 @@
 # After a change on main: checks all shops, signs them as one set and puts it on the branch "published", where every
-# MeWant site looks once a day. The key is a secret of the environment "publish", which only main can use.
+# MeWant site looks twice a day. The key is a secret of the environment "publish", which only main can use.
 name: Publish the shops
 
 on:

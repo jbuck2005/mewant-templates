@@ -208,6 +208,23 @@
     return picture;
   }
 
+  // Some shops name only a small copy of the picture in the description, and show a large one. A copy counts as small by the size
+  // in its address, or by what the page has loaded. The large one is the same picture in another size, or one described with
+  // the gift's name.
+  function sharper(picture, name) {
+    const url = web(picture), wide = tag => Math.max(tag.naturalWidth, tag.naturalHeight), all = [...document.images].filter(address);
+    if (!url) return picture;
+    const sizes = /(^|[/_.-])(\d{2,4})x(\d{2,4})?(?=[/_.-])/g, same = one => one && one.host + one.pathname.replace(sizes, "$1");
+    const told = [...url.pathname.matchAll(sizes)].flatMap(([, , w, h]) => [Number(w), Number(h ?? 0)])
+      .concat(["w", "wid", "width"].map(part => Number(url.searchParams.get(part)) || 0));
+    const size = Math.max(0, ...all.filter(tag => address(tag) === url.href).map(wide)) || Math.max(...told);
+    if (!size || size >= 300) return picture;
+    const larger = all.filter(tag => wide(tag) > size), copies = larger.filter(tag => same(web(address(tag))) === same(url));
+    const named = shown(name);
+    const best = copies.sort((one, two) => wide(two) - wide(one))[0] ?? larger.find(tag => address(tag) === named);
+    return best ? address(best) : picture;
+  }
+
   // Some pages describe nothing, or leave out the price. Then this looks where a person would: the price in the largest
   // letters near the top, the longest line just above it, and the largest picture. `title` is the tag with the gift's
   // name, if the page has one, and then the price has to be close to it. Two prices of the same size are for two things,
@@ -278,6 +295,12 @@
     return plain.href;
   }
 
+  // A title often ends with the shop's name, as in "Blue kettle | Example Shop".
+  function unbranded(title) {
+    const [, name, shop] = title.match(/^(.{4,})\s[-–—|]\s(.+)$/) ?? [], bare = line => line.toLowerCase().replace(/[^\p{L}\d]/gu, "");
+    return name && [meta("og:site_name"), ...location.hostname.replace(/^(www|m)\./, "").split(".").slice(0, -1)].some(one => one && bare(one) === bare(shop)) ? name.trim() : title;
+  }
+
   function other() {
     // The title for other sites often ends with the shop's name, and the heading doesn't.
     // Of several headings, the gift's is the one with the words of the page's title, and then the largest one that shows.
@@ -292,9 +315,9 @@
     const short = words(alone) || words(heading);
     const about = described(), named = plain(text(about?.name)), other = Boolean(short) && elsewhere(links(about));
     const old = stale(named, short) || other && named !== short, product = old ? null : about;
-    const headline = meta("og:title", "twitter:title");
+    const headline = meta("og:title", "twitter:title").replace(/\s+/g, " ");
     const lost = stale(headline, short) || short && !headline.includes(short) && elsewhere([meta("og:url")]), told = (...names) => lost ? "" : meta(...names);
-    const title = told("og:title", "twitter:title"), page = marked(short);
+    const title = lost ? "" : unbranded(headline), page = marked(short);
     // Some shops' titles are only the words of the address, and the heading says it all.
     const fuller = title && short.length > title.length && shared(split(title), split(short)) >= 0.5;
     const offer = cost(product);
@@ -319,6 +342,7 @@
     // If the address still has the colour from before, so does the description.
     const behind = [...new URL(gift.url).searchParams].some(([name, value]) => searchParams.has(name) && searchParams.get(name) !== value);
     gift.picture = colour && shown(`${gift.name} ${colour}`) || behind && seen(heading).picture || offer.picture(gift.price) || gift.picture;
+    gift.picture = sharper(gift.picture, gift.name);
     return gift;
   }
 
@@ -499,6 +523,59 @@
     return money.test(found) && /[1-9]/.test(found) ? found : "";
   }
 
+  // Somebody pressed "Something's wrong?", so this lists the pictures and prices on the page, for the person to choose from.
+  // `find` is where each one is, as a template says it, and "" if there's no simple way to say it.
+  function choices(gift) {
+    const showing = tag => { const box = tag.getBoundingClientRect(); return box.width * box.height > 0; };
+    const pictures = new Map(), prices = new Map(), wide = tag => Math.max(tag.naturalWidth, tag.naturalHeight);
+    const images = [...document.images].filter(tag => /^https:/.test(address(tag)) && wide(tag) >= 100 && showing(tag) && !EMAIL.test(address(tag)));
+    const area = tag => { const box = tag.getBoundingClientRect(); return box.width * box.height; };
+    for (const tag of images.sort((one, two) => area(two) - area(one))) {
+      const url = whole(address(tag)), same = url.split("?")[0];
+      if (!pictures.has(same)) pictures.set(same, { value: url, find: where(tag, "picture", gift, web(address(tag))?.href) });
+    }
+    for (const url of [image(described()), meta("og:image")].map(link => link && web(link)?.href)) {
+      if (/^https:/.test(url) && !EMAIL.test(url) && !pictures.has(url.split("?")[0])) pictures.set(url.split("?")[0], { value: url, find: "" });
+    }
+    const tags = [...document.body.querySelectorAll("*")].slice(0, 20000).filter(tag => tag.textContent.length < 100 && /\d/.test(tag.textContent)
+      && !tag.matches("script, style, option") && showing(tag) && tag.getBoundingClientRect().top + scrollY < 3 * innerHeight);
+    const size = tag => Math.max(...[tag, ...tag.querySelectorAll("*")].map(letters));
+    for (const { tag, price } of tags.map(tag => ({ tag, price: amount(tag), size: size(tag) })).filter(one => /[1-9]/.test(one.price)).sort((one, two) => two.size - one.size)) {
+      if (!prices.get(price)?.find) prices.set(price, { value: price, find: where(tag, "price", gift, price) });
+    }
+    return { pictures: [...pictures.values()].slice(0, 12), prices: [...prices.values()].slice(0, 8) };
+  }
+
+  // A place on the page in the simplest words: tags, and what shops call the parts, such as .product-price. Only names with a
+  // common word for a part of a shop's page count, and none with a number or a word of the gift's name, so a place says
+  // nothing about the gift or the person. It has to lead back to the same picture or price.
+  function where(tag, part, gift, value) {
+    const PLAIN = /(^|[^a-z])(price|pricing|cost|amount|sale|offer|buy|product|pdp|detail|info|summary|main|hero|primary|image|img|picture|photo|media|gallery|carousel|slide|slider|zoom|thumb|thumbnail)s?([^a-z]|$)/;
+    const name = split(gift?.name ?? ""), apart = word => word.replace(/([a-z])(?=[A-Z])/g, "$1-").toLowerCase();
+    const plain = word => /^[A-Za-z_-]{3,40}$/.test(word) && PLAIN.test(apart(word)) && !SECRETS.test(word) && !SIGN_IN.test(word)
+      && !apart(word).split(/[^a-z]+/).some(one => name.has(one) && !PLAIN.test(one));
+    const pieces = one => {
+      const kind = /^[a-z]+[1-6]?$/.test(one.localName) && !["div", "span"].includes(one.localName) ? one.localName : "", said = [];
+      for (const key of ["itemprop", "data-testid", "data-test", "data-test-id", "data-qa", "data-component", "data-role"]) {
+        if (plain(one.getAttribute(key) ?? "")) said.push(`${kind}[${key}="${one.getAttribute(key)}"]`);
+      }
+      for (const word of one.classList) {
+        // Some shops add letters that change with every version of their site, as in price__xK3aq. The rest stays.
+        const [, stays, changes] = word.match(/^([A-Za-z-]+_{1,2})([A-Za-z\d]{4,})$/) ?? [];
+        if (stays && !PLAIN.test(apart(changes))) {
+          if (plain(stays)) said.push(`${kind}[class*="${stays}"]`);
+        } else if (plain(word)) said.push(`${kind}.${word}`);
+      }
+      return kind ? [...said, kind] : said;
+    };
+    const right = find => find.length <= 300 && follow({ find }, part) === value;
+    const own = pieces(tag), parents = [];
+    for (let up = tag.parentElement; up && up !== document.body && parents.length < 10; up = up.parentElement) parents.push(...pieces(up).filter(piece => /[.[]/.test(piece)));
+    for (const find of own) if (/[.[]/.test(find) && right(find)) return find;
+    for (const over of parents) for (const piece of own.length ? own : ["span", "div"].filter(kind => kind === tag.localName)) if (right(`${over} ${piece}`)) return `${over} ${piece}`;
+    return "";
+  }
+
   // Only Amazon's own pages have these parts. On any other page of Amazon's, such as a search, there is no single gift.
   const found = /(^|\.)amazon\.[a-z.]{2,6}$/.test(location.hostname) ? amazon()
     : /(^|\.)aliexpress\.(com|us|ru)$/.test(location.hostname) ? aliexpress() : other();
@@ -511,6 +588,10 @@
   };
   for (const part of ["name", "price", "picture"]) if (found && told(part)) found[part] = told(part);
   const state = document.readyState;
+  if (globalThis.mewantChoices) {
+    globalThis.mewantChoices = false;
+    return choices(found);
+  }
   if (!found?.name || !web(found.url)) return { state, gift: null };
   return { state, gift: {
     name: found.name.slice(0, 200),

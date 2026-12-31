@@ -8,7 +8,7 @@ Edit only the files in `shops`, one for each shop. After a change there, GitHub 
 
 ## Use them
 
-There is nothing to do. A MeWant site looks here once a day, and the button uses a change from the next press. If you're the administrator, you can leave out a shop, or all of them, under **Management**, **Shops**.
+There is nothing to do. A MeWant site looks here soon after noon and midnight, and the button uses a change from the next press. From version 0.4.0, the MeWant extension also looks here itself when your browser starts, at most twice a day. GitHub sees the address it comes from, but not who you are or which shops you visit. If you're the administrator, you can leave out a shop, or all of them, under **Management**, **Shops**.
 
 ## What to know first
 
